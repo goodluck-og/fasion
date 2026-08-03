@@ -1,0 +1,30 @@
+{
+  "name": "fitcheck",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint",
+    "test": "node --test lib/fitLogic.test.js"
+  },
+  "dependencies": {
+    "next": "14.2.5",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "@react-three/fiber": "8.16.8",
+    "@react-three/drei": "9.109.2",
+    "three": "0.166.1",
+    "framer-motion": "11.3.19",
+    "zustand": "4.5.4",
+    "mongoose": "8.5.1",
+    "bcryptjs": "2.4.3",
+    "jsonwebtoken": "9.0.2"
+  },
+  "devDependencies": {
+    "tailwindcss": "3.4.7",
+    "postcss": "8.4.40",
+    "autoprefixer": "10.4.19"
+  }
+}

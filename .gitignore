@@ -1,0 +1,9 @@
+node_modules/
+.next/
+.env
+.env.local
+.DS_Store
+
+# Raw downloaded 3D-model source archives — already converted to
+# public/models/male-base.glb, which is what the app actually loads.
+*.rar

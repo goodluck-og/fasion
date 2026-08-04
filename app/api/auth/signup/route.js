@@ -1,7 +1,7 @@
 import bcrypt from 'bcryptjs';
 import { NextResponse } from 'next/server';
 import { createAuthToken, setAuthCookie } from '../../../../lib/auth';
-import { connectToDatabase } from '../../../../lib/db';
+import { connectDB } from '../../../../lib/mongodb';
 import User from '../../../../models/User';
 
 export async function POST(request) {
@@ -13,7 +13,7 @@ export async function POST(request) {
       return NextResponse.json({ error: 'Use a valid email and a password of at least 8 characters.' }, { status: 400 });
     }
 
-    await connectToDatabase();
+    await connectDB();
     if (await User.exists({ email: normalizedEmail })) {
       return NextResponse.json({ error: 'An account already exists for that email.' }, { status: 409 });
     }

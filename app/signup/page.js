@@ -7,7 +7,7 @@ import { useFitStore, BASE_BODY } from '../../lib/store';
 import { autoFitMeasurements } from '../../lib/fitLogic';
 import { playSuccess } from '../../lib/sound';
 import MeasurementForm from '../../components/MeasurementForm';
-import Avatar3D from '../../components/Avatar3D';
+import Avatar3D, { MODEL_LABELS } from '../../components/Avatar3D';
 import TapeDivider from '../../components/TapeDivider';
 import Link from 'next/link';
 
@@ -75,7 +75,7 @@ export default function SignupPage() {
               <button
                 key={g}
                 type="button"
-                onClick={() => updateProfile(profile.id, { gender: g })}
+                onClick={() => updateProfile(profile.id, { gender: g, modelVariant: 'base' })}
                 className={`flex-1 py-3 rounded-seam border font-body text-sm capitalize transition-colors focus-ring
                   ${
                     (profile.gender || 'male') === g
@@ -87,6 +87,30 @@ export default function SignupPage() {
               </button>
             ))}
           </div>
+
+          {/* ── MODEL VARIANT PICKER ────────────────────────────────────────────
+               EDIT HERE: add more variants by adding a key to MODEL_PATH +
+               MODEL_LABELS in components/Avatar3D.jsx — they show up here
+               automatically. */}
+          {Object.keys(MODEL_LABELS[profile.gender || 'male']).length > 1 && (
+            <div className="flex gap-2 mb-6" role="group" aria-label="Body model">
+              {Object.entries(MODEL_LABELS[profile.gender || 'male']).map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => updateProfile(profile.id, { modelVariant: key })}
+                  className={`flex-1 py-2 rounded-seam border font-mono text-xs transition-colors focus-ring
+                    ${
+                      (profile.modelVariant || 'base') === key
+                        ? 'bg-gold/20 border-gold text-ink'
+                        : 'border-ink/20 text-ink/60 hover:border-gold/50'
+                    }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          )}
           {userEmail && (
             <div className="flex flex-wrap gap-2 mb-6">
               {profiles.map((item) => (
@@ -116,12 +140,13 @@ export default function SignupPage() {
           </div>
           <MeasurementForm
             profile={profile}
+            gender={profile.gender}
             onChange={(key, value) => updateProfile(profile.id, { [key]: value })}
           />
         </div>
 
         <div className="lg:sticky lg:top-8 self-start">
-          <Avatar3D profile={profile} useRealModel={profile.gender === 'male'} />
+          <Avatar3D profile={profile} useRealModel />
           <p className="font-mono text-xs text-ink/50 mt-2 text-center">
             drag to rotate · scroll to zoom
           </p>

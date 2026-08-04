@@ -1,11 +1,11 @@
 import { NextResponse } from 'next/server';
 import { getAuthenticatedUserId } from '../../../lib/auth';
-import { connectToDatabase } from '../../../lib/db';
+import { connectDB } from '../../../lib/mongodb';
 import User from '../../../models/User';
 
 // EDIT HERE: when you add new fields to models/User.js profileSchema, add
 // them to this list so the API reads/writes them correctly.
-const PROFILE_FIELDS = ['name', 'height', 'chest', 'waist', 'hip', 'shoulder', 'gender'];
+const PROFILE_FIELDS = ['name', 'height', 'chest', 'waist', 'hip', 'shoulder', 'bust', 'gender', 'modelVariant'];
 
 function profilePayload(value) {
   return Object.fromEntries(PROFILE_FIELDS.map((field) => [field, value[field]]));
@@ -14,7 +14,7 @@ function profilePayload(value) {
 async function currentUser() {
   const userId = getAuthenticatedUserId();
   if (!userId) return null;
-  await connectToDatabase();
+  await connectDB();
   return User.findById(userId);
 }
 

@@ -88,7 +88,7 @@ export default function FitCheckPage() {
         </div>
 
         <div>
-          <Avatar3D profile={profile} fitColor={fit.overall !== 'unknown' ? verdictToColorHex(fit.overall) : null} />
+          <Avatar3D profile={profile} useRealModel fitColor={fit.overall !== 'unknown' ? verdictToColorHex(fit.overall) : null} />
           <p className="font-mono text-xs text-ink/50 mt-2 text-center">
             the avatar tints to match the verdict above
           </p>

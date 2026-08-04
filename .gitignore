@@ -4,6 +4,11 @@ node_modules/
 .env.local
 .DS_Store
 
-# Raw downloaded 3D-model source archives — already converted to
-# public/models/male-base.glb, which is what the app actually loads.
+# Raw downloaded 3D-model source archives/files — already converted to
+# public/models/*.glb, which is what the app actually loads. Keeping the
+# multi-MB originals out of git keeps the repo lean; see README "3D model
+# setup" for how to redo the conversion if needed.
 *.rar
+*.blend
+*.fbx
+*.obj

@@ -1,7 +1,7 @@
 import bcrypt from 'bcryptjs';
 import { NextResponse } from 'next/server';
 import { createAuthToken, setAuthCookie } from '../../../../lib/auth';
-import { connectToDatabase } from '../../../../lib/db';
+import { connectDB } from '../../../../lib/mongodb';
 import User from '../../../../models/User';
 
 export async function POST(request) {
@@ -9,7 +9,7 @@ export async function POST(request) {
     const { email, password } = await request.json();
     const normalizedEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
 
-    await connectToDatabase();
+    await connectDB();
     const user = await User.findOne({ email: normalizedEmail });
     if (!user || typeof password !== 'string' || !(await bcrypt.compare(password, user.passwordHash))) {
       return NextResponse.json({ error: 'Invalid email or password.' }, { status: 401 });

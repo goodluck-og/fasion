@@ -10,7 +10,9 @@ const profileSchema = new mongoose.Schema(
     shoulder: { type: Number, required: true, min: 20, max: 90 },
     // EDIT HERE: add more profile fields (e.g. inseam, neck) by appending them here
     // and in the PROFILE_FIELDS array inside app/api/profiles/route.js
+    bust: { type: Number, min: 50, max: 200 }, // female profiles only
     gender: { type: String, enum: ['male', 'female'], default: 'male' },
+    modelVariant: { type: String, default: 'base' },
   },
   { timestamps: true }
 );

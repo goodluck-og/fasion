@@ -1,15 +1,15 @@
 import { NextResponse } from 'next/server';
 import { getAuthenticatedUserId } from '../../../../lib/auth';
-import { connectToDatabase } from '../../../../lib/db';
+import { connectDB } from '../../../../lib/mongodb';
 import User from '../../../../models/User';
 
 // EDIT HERE: mirror any new fields you add to models/User.js profileSchema here
-const PROFILE_FIELDS = ['name', 'height', 'chest', 'waist', 'hip', 'shoulder', 'gender'];
+const PROFILE_FIELDS = ['name', 'height', 'chest', 'waist', 'hip', 'shoulder', 'bust', 'gender', 'modelVariant'];
 
 async function currentUser() {
   const userId = getAuthenticatedUserId();
   if (!userId) return null;
-  await connectToDatabase();
+  await connectDB();
   return User.findById(userId);
 }
 

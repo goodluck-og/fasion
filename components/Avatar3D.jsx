@@ -8,13 +8,25 @@ import { measurementsToScale } from '../lib/fitLogic';
 import { BASE_BODY } from '../lib/store';
 
 // ─── REAL .GLB MODEL PATHS ───────────────────────────────────────────────────
-// EDIT HERE: After exporting from MakeHuman → Blender:
-//   1. Put the male body at   public/models/male-base.glb
-//   2. Put the female body at public/models/female-base.glb
-// Until those files exist the app uses the placeholder mannequin below.
+// EDIT HERE: each gender can offer more than one body-model variant. Add a
+// new key here (and a matching label in MODEL_LABELS) once you drop another
+// .glb into public/models/ — the signup page's variant picker reads both
+// of these automatically, no other wiring needed.
 const MODEL_PATH = {
-  male: '/models/male-base.glb',
-  female: '/models/female-base.glb',
+  male: {
+    base: '/models/male-base.glb',
+    v2: '/models/male-base-v2.glb',
+  },
+  female: {
+    base: '/models/female-base.glb',
+    body1: '/models/body1.glb',
+  },
+};
+
+// EDIT HERE: friendly names shown in the model-variant picker on the signup page.
+export const MODEL_LABELS = {
+  male: { base: 'Classic', v2: 'Athletic' },
+  female: { base: 'Classic', body1: 'Alternate' },
 };
 
 // ─── BONE NAME MAP ────────────────────────────────────────────────────────────
@@ -48,6 +60,22 @@ const BODY_BANDS = [
   { measurement: 'shoulder', center: 0.76 },
 ];
 
+// NOTE: bust is NOT a radial band like the others above. Scaling the whole
+// x/z ring at a chest-ish height reads as the torso/stomach swelling on
+// meshes whose real chest sits at a different height than assumed here —
+// which is exactly the bug reported ("bust slider grows the stomach").
+// Bust is instead applied as an independent, front-only push in the morph
+// loop below (see BUST_BAND) so it only pushes the front of the chest
+// outward, never the sides/back/belly.
+function getBodyBands() {
+  return BODY_BANDS;
+}
+
+// EDIT HERE: where (0–1 of body height) and how tall the front-only bust
+// bulge sits. If it still lines up with the wrong area on a given female
+// mesh, nudge `center` up (toward the head) or down (toward the feet).
+const BUST_BAND = { center: 0.70, span: 0.10 };
+
 // Smoothly interpolates the width multiplier for a given height fraction `t`
 // by walking the sorted control points (feet=1 → each band → head=1) and
 // linearly blending between whichever two points `t` falls between.
@@ -77,8 +105,9 @@ const GENDER_SHAPE = {
 
 // ─── REAL MODEL COMPONENT ─────────────────────────────────────────────────────
 // Used only when useRealModel={true} AND the .glb file is in /public/models/.
-function RealAvatar({ scale, fitColor, gender }) {
-  const modelPath = MODEL_PATH[gender] || MODEL_PATH.male;
+function RealAvatar({ scale, fitColor, gender, variant }) {
+  const genderPaths = MODEL_PATH[gender] || MODEL_PATH.male;
+  const modelPath = genderPaths[variant] || genderPaths.base;
   const { scene } = useGLTF(modelPath);
   const bones = useRef({});
   const targetScales = useRef({});
@@ -95,6 +124,12 @@ function RealAvatar({ scale, fitColor, gender }) {
       if (obj.isBone) bones.current[obj.name] = obj;
       if (obj.isMesh) {
         obj.material = obj.material.clone();
+        // EDIT HERE: some FBX → glTF conversions flip triangle winding order,
+        // which makes three.js's default back-face culling hide the entire
+        // mesh from every angle (looks like "nothing rendered" even though
+        // the geometry loaded fine). Rendering both sides is a small cost
+        // but makes every converted model robust to that quirk.
+        obj.material.side = THREE.DoubleSide;
         // Keep an untouched copy of the original vertex positions so we can
         // re-morph from the true base shape every time a slider changes,
         // instead of compounding distortions on top of the previous morph.
@@ -141,7 +176,17 @@ function RealAvatar({ scale, fitColor, gender }) {
         radii.push(Math.sqrt(x * x + z * z));
       }
       radii.sort((a, b) => a - b);
-      entry.torsoRadius = radii.length ? radii[Math.floor(radii.length * 0.35)] : 1;
+      // EDIT HERE: guard against a contaminated sample — e.g. a T-pose
+      // model's outstretched arms partly overlapping this height window
+      // can otherwise drag the whole percentile up. A handful of vertices
+      // sitting far outside the bulk of the sample get discarded before
+      // picking the percentile, so arm-exclusion stays accurate for THIS
+      // mesh instead of failing open (which used to make every slider drag
+      // distort the entire body, not just the intended area).
+      const roughMedian = radii.length ? radii[Math.floor(radii.length * 0.5)] : 1;
+      const cleaned = radii.filter((r) => r <= roughMedian * 2.5);
+      const source = cleaned.length ? cleaned : radii;
+      entry.torsoRadius = source.length ? source[Math.floor(source.length * 0.35)] : 1;
     });
   }, [scene]);
 
@@ -159,9 +204,12 @@ function RealAvatar({ scale, fitColor, gender }) {
     if (Object.keys(bones.current).length === 0) {
       const controlPoints = [
         { t: 0, m: 1 },
-        ...BODY_BANDS.map((band) => ({ t: band.center, m: scale[band.measurement] || 1 })),
+        ...getBodyBands().map((band) => ({ t: band.center, m: scale[band.measurement] || 1 })),
         { t: 1, m: 1 },
       ];
+      // EDIT HERE: how strongly the bust value pushes the chest forward.
+      // scale.bust of 1 = no change; > 1 pushes forward, < 1 pulls back in.
+      const bustPushAmount = gender === 'female' ? (scale.bust || 1) - 1 : 0;
 
       meshEntries.current.forEach(({ mesh, basePositions, minY, maxY, torsoRadius }) => {
         const live = mesh.geometry.attributes.position.array;
@@ -190,14 +238,27 @@ function RealAvatar({ scale, fitColor, gender }) {
 
           live[i] = origX * effectiveMultiplier;
           live[i + 1] = origY;
-          live[i + 2] = origZ * effectiveMultiplier;
+
+          // EDIT HERE: front-only bust push — only affects vertices on the
+          // front half (origZ > 0, matching the placeholder mannequin's bust
+          // spheres) within the torso (armFactor keeps arms/hands excluded)
+          // and within BUST_BAND's height window. Pushes depth only, so it
+          // never widens the shoulders or waist the way a radial band would.
+          let z = origZ * effectiveMultiplier;
+          if (bustPushAmount !== 0 && origZ > 0) {
+            const bustFade = Math.max(0, 1 - Math.abs(t - BUST_BAND.center) / BUST_BAND.span);
+            if (bustFade > 0) {
+              z += origZ * bustPushAmount * bustFade * armFactor;
+            }
+          }
+          live[i + 2] = z;
         }
         mesh.geometry.attributes.position.needsUpdate = true;
         mesh.geometry.computeVertexNormals();
         mesh.geometry.computeBoundingSphere();
       });
     }
-  }, [scale]);
+  }, [scale, gender]);
 
   // Smoothly animate bone scale toward target each frame instead of snapping,
   // so changing a measurement slider makes the avatar visibly grow/shrink.
@@ -302,8 +363,10 @@ function PlaceholderAvatar({ scale, fitColor, gender }) {
 //   profile      — the active body profile object from lib/store.js
 //   fitColor     — hex colour to tint the avatar based on verdict (optional)
 //   useRealModel — set to true once your .glb files are in public/models/
+//   variant      — which .glb variant to load for this gender (see MODEL_PATH above)
 export default function Avatar3D({ profile, fitColor, useRealModel = false }) {
   const gender = profile?.gender || 'male';
+  const variant = profile?.modelVariant || 'base';
   const scale = measurementsToScale(profile, BASE_BODY);
 
   return (
@@ -312,7 +375,7 @@ export default function Avatar3D({ profile, fitColor, useRealModel = false }) {
         <ambientLight intensity={0.7} />
         <directionalLight position={[2, 4, 3]} intensity={1} />
         {useRealModel ? (
-          <RealAvatar scale={scale} fitColor={fitColor} gender={gender} />
+          <RealAvatar scale={scale} fitColor={fitColor} gender={gender} variant={variant} />
         ) : (
           <PlaceholderAvatar scale={scale} fitColor={fitColor} gender={gender} />
         )}

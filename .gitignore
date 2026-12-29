@@ -12,3 +12,15 @@ node_modules/
 *.blend
 *.fbx
 *.obj
+.env.*.local
+
+# Generated lead working files. These hold third-party business phone numbers,
+# so they stay local. This repo is public, so data/brands.json is committed
+# empty: app/b/[slug] imports it at build time and falls back to the slug.
+data/seed-leads.json
+data/discovered-leads.json
+data/outreach.csv
+data/whatsapp-only.csv
+data/advert-message.txt
+data/*.xlsx
+data/emails-*.json

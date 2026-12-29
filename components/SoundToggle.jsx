@@ -3,8 +3,7 @@
 import { useEffect, useState } from 'react';
 import { isSoundEnabled, setSoundEnabled, playClick } from '../lib/sound';
 
-// Small floating toggle so sound-shy users/interviewers can mute the new
-// click/hover effects — present on every page via app/layout.js.
+// Mute button for the click and hover sounds, shown in the top bar.
 export default function SoundToggle() {
   const [on, setOn] = useState(true);
 
@@ -12,7 +11,6 @@ export default function SoundToggle() {
   useEffect(() => {
     setOn(isSoundEnabled());
   }, []);
-
 
   function toggle() {
     const next = !on;
@@ -22,13 +20,8 @@ export default function SoundToggle() {
   }
 
   return (
-    <button
-      type="button"
-      onClick={toggle}
-      aria-label={on ? 'Mute interface sounds' : 'Unmute interface sounds'}
-      aria-pressed={on}
-      className="fixed bottom-5 right-5 z-50 w-11 h-11 rounded-full bg-ink text-canvas shadow-lg flex items-center justify-center text-lg hover:bg-ink/85 focus-ring"
-    >
+    <button type="button" onClick={toggle} aria-label={on ? 'Mute interface sounds' : 'Unmute interface sounds'} aria-pressed={!on}
+      className="w-10 h-10 rounded-full border border-canvas/25 grid place-items-center focus-ring">
       {on ? '🔊' : '🔇'}
     </button>
   );

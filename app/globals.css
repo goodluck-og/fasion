@@ -4,52 +4,54 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  color-scheme: dark;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
 body {
-  background-color: #EDE6D6;
-  color: #201A17;
+  background-color: #0B0A0D;
+  color: #EDE6D6;
   font-family: 'Work Sans', sans-serif;
 }
 
-.hero-weave {
-  background-image: repeating-linear-gradient(90deg, rgba(43, 58, 103, 0.05) 0 1px, transparent 1px 20px), repeating-linear-gradient(0deg, rgba(166, 67, 45, 0.045) 0 1px, transparent 1px 20px);
-  mask-image: linear-gradient(to bottom, black, transparent);
+@layer components {
+  .glass {
+    @apply rounded-3xl border border-canvas/15 backdrop-blur-xl;
+    background: rgba(20, 20, 28, 0.74);
+  }
+  .pill-gold {
+    @apply rounded-full bg-gold text-night font-body font-semibold px-6 py-3 focus-ring;
+  }
+  .pill-ghost {
+    @apply rounded-full border border-canvas/30 font-body font-semibold px-5 py-3 focus-ring;
+  }
+  .field {
+    @apply block w-full rounded-xl border border-canvas/15 bg-canvas/5 px-4 py-3 font-body text-canvas placeholder:text-canvas/35 focus-ring;
+  }
+  .arrow {
+    @apply absolute top-[46%] w-12 h-12 rounded-full bg-canvas/10 text-2xl focus-ring;
+  }
 }
 
-.avatar-stage {
-  background-image: linear-gradient(145deg, rgba(201, 162, 39, 0.16), transparent 42%), repeating-linear-gradient(90deg, rgba(43, 58, 103, 0.08) 0 1px, transparent 1px 26px);
+/* The big word behind the model. */
+.showroom-word {
+  position: absolute;
+  inset-inline: 0;
+  top: 24%;
+  text-align: center;
+  font-family: 'Work Sans', sans-serif;
+  font-weight: 600;
+  font-size: clamp(5rem, 23vw, 22rem);
+  line-height: 1;
+  letter-spacing: -0.04em;
+  opacity: 0.5;
+  user-select: none;
+  animation: word-in 500ms var(--ease-out);
 }
 
-.avatar-halo {
-  animation: halo-turn 18s linear infinite;
-}
-
-@keyframes halo-turn {
-  from { transform: rotate(0deg) scale(0.96); }
-  50% { transform: rotate(180deg) scale(1.03); }
-  to { transform: rotate(360deg) scale(0.96); }
-}
-
-/* Signature element: tape-measure divider.
-   A row of tick marks like a real tailor's measuring tape —
-   used as section dividers and as the avatar's scaling indicator. */
-.tape-divider {
-  display: flex;
-  align-items: flex-end;
-  gap: 6px;
-  height: 18px;
-  overflow: hidden;
-  opacity: 0.6;
-}
-.tape-divider span {
-  width: 1px;
-  background: #201A17;
-  display: inline-block;
-}
-.tape-divider span:nth-child(5n) {
-  height: 14px;
-}
-.tape-divider span:not(:nth-child(5n)) {
-  height: 7px;
+@keyframes word-in {
+  from { opacity: 0; transform: translateY(18px); }
 }
 
 .focus-ring:focus-visible {
@@ -57,44 +59,23 @@ body {
   outline-offset: 2px;
 }
 
-/* ─── GLOBAL "EVERYTHING FEELS ANIMATED" PRESS/HOVER FEEDBACK ────────────────
-   EDIT HERE: applies a snappy scale-down on press and a subtle brighten on
-   hover to every button/link/select on the site, and a thumb "pop" on
-   range sliders, without needing to touch each component individually. */
-button,
-a,
-[role='button'],
-select {
-  transition: transform 120ms ease, filter 120ms ease;
-}
-button:hover,
-a:hover,
-[role='button']:hover {
-  filter: brightness(1.06);
-}
-button:active,
-a:active,
-[role='button']:active {
-  transform: scale(0.96);
+select option {
+  background: #14141C;
 }
 
-input[type='range'] {
-  transition: filter 120ms ease;
+button,
+a {
+  transition: transform 160ms var(--ease-out), background-color 160ms ease, color 160ms ease;
 }
-input[type='range']:active {
-  filter: brightness(1.15);
+button:active,
+a:active {
+  transform: scale(0.97);
 }
-input[type='range']::-webkit-slider-thumb {
-  transition: transform 120ms ease;
-}
-input[type='range']:active::-webkit-slider-thumb {
-  transform: scale(1.3);
-}
-input[type='range']::-moz-range-thumb {
-  transition: transform 120ms ease;
-}
-input[type='range']:active::-moz-range-thumb {
-  transform: scale(1.3);
+
+@media (hover: hover) and (pointer: fine) {
+  .pill-gold:hover { background-color: #DDB53A; }
+  .pill-ghost:hover,
+  .arrow:hover { background-color: rgba(237, 230, 214, 0.14); }
 }
 
 @media (prefers-reduced-motion: reduce) {

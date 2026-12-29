@@ -1,47 +1,37 @@
 import { NextResponse } from 'next/server';
-import { getAuthenticatedUserId } from '../../../../lib/auth';
-import { connectDB } from '../../../../lib/mongodb';
-import User from '../../../../models/User';
+import { requireUser } from '../../../../lib/currentUser';
+import { errorResponse } from '../../../../lib/http';
+import { HttpError, checkOrigin, readJson, sanitizeProfile } from '../../../../lib/security';
 
-// EDIT HERE: mirror any new fields you add to models/User.js profileSchema here
-const PROFILE_FIELDS = ['name', 'height', 'chest', 'waist', 'hip', 'shoulder', 'bust', 'gender', 'modelVariant'];
-
-async function currentUser() {
-  const userId = getAuthenticatedUserId();
-  if (!userId) return null;
-  await connectDB();
-  return User.findById(userId);
+// Profiles are looked up inside the signed-in user's own record, so one account
+// can never reach another's.
+async function ownProfile(params) {
+  const user = await requireUser();
+  const profile = user.profiles.id((await params).id);
+  if (!profile) throw new HttpError(404, 'Profile not found.');
+  return { user, profile };
 }
 
 export async function PUT(request, { params }) {
   try {
-    const user = await currentUser();
-    if (!user) return NextResponse.json({ error: 'Authentication required.' }, { status: 401 });
-
-    const profile = user.profiles.id(params.id);
-    if (!profile) return NextResponse.json({ error: 'Profile not found.' }, { status: 404 });
-    const updates = await request.json();
-    PROFILE_FIELDS.forEach((field) => {
-      if (updates[field] !== undefined) profile[field] = updates[field];
-    });
+    checkOrigin(request);
+    const { user, profile } = await ownProfile(params);
+    profile.set(sanitizeProfile(await readJson(request)));
     await user.save();
     return NextResponse.json({ profile });
   } catch (error) {
-    return NextResponse.json({ error: error.message || 'Unable to update profile.' }, { status: 400 });
+    return errorResponse(error, 'Unable to update profile.');
   }
 }
 
-export async function DELETE(_request, { params }) {
+export async function DELETE(request, { params }) {
   try {
-    const user = await currentUser();
-    if (!user) return NextResponse.json({ error: 'Authentication required.' }, { status: 401 });
-
-    const profile = user.profiles.id(params.id);
-    if (!profile) return NextResponse.json({ error: 'Profile not found.' }, { status: 404 });
+    checkOrigin(request);
+    const { user, profile } = await ownProfile(params);
     profile.deleteOne();
     await user.save();
     return NextResponse.json({ ok: true });
   } catch (error) {
-    return NextResponse.json({ error: error.message || 'Unable to delete profile.' }, { status: 500 });
+    return errorResponse(error, 'Unable to delete profile.');
   }
 }
